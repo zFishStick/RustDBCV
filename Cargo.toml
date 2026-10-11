@@ -1,0 +1,12 @@
+[package]
+name = "rust-dbcv"
+version = "0.1.0"
+edition = "2024"
+authors = ["Gabriel Pesce <gabri.pesce0@gmail.com>"]
+license = "MIT"
+description = "Fast Density-Based Clustering Validation (DBCV) implementation for Rust"
+repository = "https://codeberg.org/Pesca/RustDBCV.git"
+
+[dependencies]
+csv = "1.4.0"
+ndarray = "0.17.2"
