@@ -1,7 +1,7 @@
 use std::path::Path;
 use ndarray::{Array1, Array2};
 
-use rust_dbcv;
+use rust_dbcv::DbcvCalculator;
 
 fn main() {
     let csv_path = Path::new("../CSV_test/noisy_moons.csv");
@@ -36,9 +36,6 @@ fn main() {
     let x_matrix = Array2::from_shape_vec((num_rows, 2), x_data).unwrap();
     let y_vector = Array1::from_vec(y_data);
 
-    print!("X Matrix:\n{:?}\n", x_matrix.row(0));
-    print!("Y Vector:\n{:?}\n", y_vector[0]);
-
-    print!("X size: {:?}\n", x_matrix.dim());
-    print!("Y size: {:?}\n", y_vector.dim());
+    let dbcv_calculator = rust_dbcv::DbcvCalculator::new(x_matrix.view(), y_vector.view()).calculate();
+    // print!("DBCV Result: {}\n", dbcv_calculator);
 }
