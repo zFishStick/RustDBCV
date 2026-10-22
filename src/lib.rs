@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
-use ndarray::{ArrayView1, ArrayView2};
+use ndarray::{Array2, ArrayView1, ArrayView2};
+use kdtree::distance::squared_euclidean;
 
 pub struct DbcvCalculator<'a> {
     x: ArrayView2<'a, f64>,
@@ -22,7 +23,7 @@ impl<'a> DbcvCalculator<'a> {
         Self {
             x,
             y,
-            metric: String::from("euclidean"),
+            metric: String::from("sqeuclidean"), // Default metric
             noise_id: -1,
             check_duplicates: true,
         }
@@ -172,10 +173,46 @@ impl<'a> DbcvCalculator<'a> {
         // if check_duplicates:
         //     _check_duplicated_samples(X)
         
-
+        let ncols = self.x.ncols();
+        let dists = Self::compute_pair_to_pair_dists(x_filtered.clone(), ncols, &self.metric);
         
 
-        // println!("Calcolo avviato con metrica: {} e noise: {}", self.metric, self.noise_id);
         0.0
     }
+
+    fn compute_pair_to_pair_dists(
+        x: Vec<f64>,
+        ncols: usize,
+        metric: &str,
+    ) -> Result<Vec<f64>, String> {
+        let n = x.len() / ncols;
+        let mut dists = vec![0.0; n * n];
+
+        for i in 0..n {
+            let row_i = &x[i * ncols..(i + 1) * ncols];
+
+            for j in 0..n {
+                let idx = i * n + j;
+                if i == j {
+                    dists[idx] = f64::INFINITY;
+                } else {
+                    let row_j = &x[j * ncols..(j + 1) * ncols];
+                    let dist = match metric {
+                        "sqeuclidean" => squared_euclidean(row_i, row_j),
+                        _ => return Err(format!("Unsupported metric: {}", metric)),
+                    };
+                    dists[idx] = dist.max(1e-12);
+                }
+            }
+        }
+
+        Ok(dists)
+
+    // np.maximum(dists, 1e-12, out=dists)
+    // # NOTE: set self-distance to +inf to prevent points being self-neighbors.
+    // np.fill_diagonal(dists, val=np.inf)
+    // return dists
+
+    }
+
 }

@@ -1,8 +1,6 @@
 use std::path::Path;
 use ndarray::{Array1, Array2};
 
-use rust_dbcv::DbcvCalculator;
-
 fn main() {
     let csv_path = Path::new("../CSV_test/noisy_moons.csv");
 
