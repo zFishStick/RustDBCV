@@ -2,7 +2,7 @@ use std::path::Path;
 use ndarray::{Array1, Array2};
 
 fn main() {
-    let csv_path = Path::new("../CSV_test/noisy_moons.csv");
+    let csv_path = Path::new("../results/noisy_moons_dbscan.csv");
 
     if !csv_path.exists() {
         panic!("File not found: {}", csv_path.display());

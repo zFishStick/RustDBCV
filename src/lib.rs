@@ -176,6 +176,17 @@ impl<'a> DbcvCalculator<'a> {
         let ncols = self.x.ncols();
         let dists = Self::compute_pair_to_pair_dists(x_filtered.clone(), ncols, &self.metric);
         
+        // print the first 10 distances for debugging
+        match dists {
+            Ok(dists) => {
+                for i in 0..10.min(dists.len()) {
+                    println!("Distance[{}]: {}", i, dists[i]);
+                }
+            }
+            Err(e) => {
+                println!("Error computing distances: {}", e);
+            }
+        }
 
         0.0
     }
