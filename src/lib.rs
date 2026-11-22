@@ -76,29 +76,27 @@ impl<'a> DbcvCalculator<'a> {
             .collect()
     }
 
-
-    // def _check_duplicated_samples(X: npt.NDArray[np.float64], threshold: float = 1e-9):
-    // if X.shape[0] <= 1:
-    //     return
-
-    // nn = sklearn.neighbors.NearestNeighbors(n_neighbors=1)
-    // nn.fit(X)
-    // dists, _ = nn.kneighbors(return_distance=True)
-
-    // if np.any(dists < threshold):
-    //     raise ValueError("Duplicated samples have been found in X.")
-
-    // TODO: da finire
-    pub fn check_duplicates(
-        x: ArrayView2<'a, f64>,
-        threshold: f64,
-    ) -> Result<(), String> {
-        if x.dim().0 <= 1 {
+    // check_duplicated_samples: checks for duplicated samples in x based on a distance threshold.
+    pub fn check_duplicated_samples(x: ArrayView2<f64>, threshold: f64) -> Result<(), String> {
+        let n = x.nrows();
+        if n <= 1 {
             return Ok(());
         }
-        
-        return Ok(());
 
+        for i in 0..n {
+            for j in (i + 1)..n {
+                let d2: f64 = x
+                    .row(i)
+                    .iter()
+                    .zip(x.row(j).iter())
+                    .map(|(a, b)| (a - b).powi(2))
+                    .sum();
+                if d2.sqrt() < threshold {
+                    return Err("Duplicated samples have been found in X.".to_string());
+                }
+            }
+        }
+        Ok(())
     }
 
     pub fn calculate(&self) -> f64 {
@@ -169,10 +167,10 @@ impl<'a> DbcvCalculator<'a> {
         let mut cluster_ids = cluster_sizes.keys().cloned().collect::<Vec<i32>>();
         cluster_ids.sort_unstable();
 
-        //TODO
-        // if check_duplicates:
-        //     _check_duplicated_samples(X)
-        
+        if self.check_duplicates {
+            Self::check_duplicated_samples(self.x.view(), 1e-9).unwrap();
+        }
+
         let ncols = self.x.ncols();
         let dists = Self::compute_pair_to_pair_dists(x_filtered.clone(), ncols, &self.metric);
         
