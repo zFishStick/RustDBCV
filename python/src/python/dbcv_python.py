@@ -4,6 +4,9 @@ from pathlib import Path
 
 import dbcv
 import pandas as pd
+import numpy as np
+import scipy.stats
+
 
 ROOT = Path(__file__).resolve().parents[2]
 RESULTS_DIR = ROOT / "results"
@@ -44,6 +47,14 @@ def main():
         df = pd.read_csv(debug_path)
         X = df.drop(columns="label").to_numpy()
         y_pred = df["label"].to_numpy().astype(int)
+
+
+        _orig_rankdata = scipy.stats.rankdata
+
+        def _rankdata_int(*args, **kwargs):
+            return np.asarray(_orig_rankdata(*args, **kwargs)).astype(int)
+
+        scipy.stats.rankdata = _rankdata_int
 
         score = dbcv.dbcv(X, y_pred)
         print(f"DEBUG: {debug_path.name} DBCV = {score:.12f}")
