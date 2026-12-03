@@ -9,6 +9,10 @@ pub struct DbcvCalculator<'a> {
     metric: String,
     noise_id: i32,
     check_duplicates: bool,
+    n_processes: (String, usize),
+    enable_dynamic_precision: bool,
+    bits_of_precision: usize,
+    use_original_mst_implementation: bool,
 }
 
 impl<'a> DbcvCalculator<'a> {
@@ -18,7 +22,9 @@ impl<'a> DbcvCalculator<'a> {
     /// - `metric`: Distance metric to use (default: "euclidean")
     /// - `noise_id`: Label for noise points (default: -1)
     /// - `check_duplicates`: Whether to check for duplicate points (default: true)
-
+    /// - `enable_dynamic_precision`: Whether to enable dynamic precision (default: false)
+    /// - `bits_of_precision`: Number of bits of precision to use (default: 512)
+    /// - `use_original_mst_implementation`: Whether to use the original MST implementation (default: false)
     pub fn new(x: ArrayView2<'a, f64>, y: ArrayView1<'a, i32>) -> Self {
         Self {
             x,
@@ -26,6 +32,10 @@ impl<'a> DbcvCalculator<'a> {
             metric: String::from("sqeuclidean"), // Default metric
             noise_id: -1,
             check_duplicates: true,
+            n_processes: (String::from("auto"), 1),
+            enable_dynamic_precision: false,
+            bits_of_precision: 512,
+            use_original_mst_implementation: false,
         }
     }
 
@@ -99,7 +109,7 @@ impl<'a> DbcvCalculator<'a> {
         Ok(())
     }
 
-    pub fn calculate(&self) -> f64 {
+    pub fn calculate(&mut self) -> f64 {
         let mut x = self.x;
 
         if x.dim().1 != 2 {
@@ -185,6 +195,37 @@ impl<'a> DbcvCalculator<'a> {
                 println!("Error computing distances: {}", e);
             }
         }
+
+        // DSC: 'Density Sparseness of a Cluster'
+        let mut dscs = vec![0.0_f64; cluster_ids.len()];
+
+        // DSPC: 'Density Separation of a Pair of Clusters'
+        let mut min_dspcs = vec![f64::INFINITY; cluster_ids.len()];
+
+        // Internal objects = Internal nodes = nodes such that degree(node) > 1 in MST.
+        let mut internal_objects_per_cls: HashMap<i32, Vec<usize>> = HashMap::new();
+
+        // Internal core distances = core distances of internal nodes
+        let mut internal_core_dists_per_cls: HashMap<i32, Vec<f64>> = HashMap::new();
+
+        // cls_inds[k] = indici dei punti del cluster cluster_ids[k]
+        let mut cls_inds: Vec<Vec<usize>> = vec![Vec::new(); cluster_ids.len()];
+        for (i, &label) in ranked_y.iter().enumerate() {
+            cls_inds[label as usize].push(i);
+        }
+
+            // if n_processes == "auto":
+            //     n_processes = 4 if y.size > 500 else 1
+
+        if self.n_processes.0 == "auto" {
+            if n > 500 {
+                self.n_processes.1 = 4;
+            } else {
+                self.n_processes.1 = 1;
+            }
+        }
+        
+        
 
         0.0
     }
